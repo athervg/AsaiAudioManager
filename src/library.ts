@@ -264,6 +264,15 @@ export function toggleFolder(path: string, rules: FolderRule[]) {
   const rest = rules.filter((r) => !inside(r.path, path));
   return included(path, rest) === include ? rest : [...rest, { path, include }];
 }
+export function similarFilters(sample: Sample) {
+  return {
+    tags: [sample.type, ...sample.categories],
+    notes: sample.root ? [sample.root] : [],
+    modes: sample.scale ? [sample.scale] : [],
+    tempos: sample.bpm == null ? [] : [String(sample.bpm)],
+  };
+}
+
 export function matches(
   s: Sample,
   query: string,

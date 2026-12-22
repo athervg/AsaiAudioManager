@@ -76,6 +76,7 @@ import {
   type FolderRule,
   parts,
   matches,
+  similarFilters,
   inside,
   type Sample,
   type Tags as Labels,
@@ -1269,7 +1270,11 @@ function App() {
           <button
             onClick={() => {
               reset();
-              setTags([menu.s.type, ...menu.s.categories]);
+              const filters = similarFilters(menu.s);
+              setTags(filters.tags);
+              setNotes(filters.notes);
+              setModes(filters.modes);
+              setTempos(filters.tempos);
             }}
           >
             <Search />

@@ -4,12 +4,49 @@ import {
   infer,
   inside,
   matches,
+  similarFilters,
   folderState,
   toggleFolder,
   upgradeTags,
   normalizeTags,
   effectiveTags,
 } from "../src/library.ts";
+
+test("similar search includes custom tags, key, scale and exact tempo", () => {
+  const sample = {
+    name: "synth_125.5bpm_Ebmin.wav",
+    type: "Loop",
+    categories: ["Synth", "Airy"],
+    ...parseKey("synth_125.5bpm_Ebmin.wav"),
+    bpm: 125.5,
+  };
+  const filters = similarFilters(sample);
+  assert.deepEqual(filters, {
+    tags: ["Loop", "Synth", "Airy"],
+    notes: ["D# / Eb"],
+    modes: ["Minor"],
+    tempos: ["125.5"],
+  });
+  const { tags, notes, modes, tempos } = filters;
+  const match = (s) => matches(s, "", [], tags, notes, modes, tempos);
+  assert.ok(match(sample));
+  assert.ok(!match({ ...sample, bpm: 125 }));
+  assert.ok(!match({ ...sample, root: "D" }));
+  assert.ok(!match({ ...sample, scale: "Major" }));
+});
+
+test("similar search leaves missing metadata unrestricted", () => {
+  const hit = { type: "One-shot", categories: ["Kick"] };
+  assert.deepEqual(similarFilters(hit), {
+    tags: ["One-shot", "Kick"],
+    notes: [],
+    modes: [],
+    tempos: [],
+  });
+  const noteOnly = similarFilters({ ...hit, ...parseKey("Kick_F.wav") });
+  assert.deepEqual(noteOnly.notes, ["F"]);
+  assert.deepEqual(noteOnly.modes, []);
+});
 
 test("specific filename and nearby folder clues take priority", () => {
   assert.deepEqual(infer("Pack/Drum Loops/Hi-Hats/ch_03.wav"), {
