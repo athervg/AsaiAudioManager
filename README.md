@@ -2,6 +2,8 @@
 
 A local sample browser for macOS and Windows. Search by tag, key or BPM, audition samples, and drag the original files into your DAW.
 
+![Alt text](/asai_mac.png?raw=true "Asai on MacOS")
+
 ## Build from source
 
 Install Node.js 22.18+ with npm, stable Rust, and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your platform.
