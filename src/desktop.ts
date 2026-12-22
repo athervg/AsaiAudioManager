@@ -5,6 +5,7 @@ import { startDrag } from "@crabnebula/tauri-plugin-drag";
 import icon from "../src-tauri/icons/64x64.png?inline";
 import { parseKey, infer, type Sample } from "./library";
 export const win = getCurrentWindow();
+export const windowRadius = () => invoke<number>("window_radius");
 export const choose = () => open({ directory: true, multiple: true });
 export const reveal = (path: string) => invoke("reveal", { path });
 export const drag = (path: string) =>

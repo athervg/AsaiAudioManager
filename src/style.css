@@ -59,6 +59,9 @@ body {
   --soft: #bcb2ff16;
 }
 .app {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--window-radius);
   height: 100vh;
   display: grid;
   grid-template-columns: clamp(212px, 21vw, 288px) 1fr;

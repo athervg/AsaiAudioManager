@@ -57,6 +57,7 @@ import {
   reveal,
   scan,
   win,
+  windowRadius,
   type Wave,
 } from "./desktop";
 import {
@@ -382,16 +383,52 @@ function App() {
   const [refresh, rescan] = useState(0);
   const [error, notice] = useState("");
   const fail = (e: unknown) => notice(String(e));
+  const [radius, setRadius] = useState<number>();
+  useLayoutEffect(() => {
+    let disposed = false;
+    let busy = false;
+    let pending = false;
+    async function update() {
+      if (busy) {
+        pending = true;
+        return;
+      }
+      busy = true;
+      try {
+        const next = await windowRadius();
+        if (!disposed) setRadius(next);
+      } catch (e) {
+        if (!disposed) {
+          setRadius(16);
+          fail(e);
+        }
+      } finally {
+        busy = false;
+        if (pending && !disposed) {
+          pending = false;
+          void update();
+        }
+      }
+    }
+    void update();
+    window.addEventListener("resize", update);
+    return () => {
+      disposed = true;
+      window.removeEventListener("resize", update);
+    };
+  }, []);
   useEffect(() => {
+    if (radius === undefined) return;
     const apply =
       glass && blur
         ? win.setEffects({
             effects: [Effect.LiquidGlassClear, Effect.Sidebar, Effect.Acrylic],
             state: EffectState.Active,
+            radius,
           })
         : win.clearEffects();
     apply.catch(fail);
-  }, [glass, blur]);
+  }, [glass, blur, radius]);
   const [pop, popup] = useState("");
   const [needle, find] = useState("");
   const [menu, context] = useState<{ s: Sample; x: number; y: number }>();
@@ -796,7 +833,12 @@ function App() {
       data-theme={theme}
       data-mode={mode}
       data-glass={glass}
-      style={{ "--frame": opacity + "%" } as React.CSSProperties}
+      style={
+        {
+          "--frame": opacity + "%",
+          "--window-radius": (radius ?? 16) + "px",
+        } as React.CSSProperties
+      }
       onPointerDown={(e) => {
         if (!(e.target as Element).closest(".popover,.relative,.modal"))
           dismiss();

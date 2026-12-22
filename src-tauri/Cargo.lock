@@ -78,6 +78,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-drag",
  "walkdir",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

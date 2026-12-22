@@ -358,6 +358,51 @@ async fn audio(
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())?
 }
+// One logical radius for the webview, the macOS material and the Windows region.
+#[tauri::command]
+async fn window_radius(window: tauri::WebviewWindow) -> Result<f64, String> {
+    let square = window.is_maximized().map_err(|e| e.to_string())?
+        || window.is_fullscreen().map_err(|e| e.to_string())?;
+    let radius = if square { 0.0 } else { 16.0 };
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Graphics::Gdi::{CreateRoundRectRgn, DeleteObject, SetWindowRgn};
+        let hwnd = window.hwnd().map_err(|e| e.to_string())?.0;
+        let size = window.outer_size().map_err(|e| e.to_string())?;
+        let scale = window.scale_factor().map_err(|e| e.to_string())?;
+        if size.width > 0 && size.height > 0 {
+            let diameter = (2.0 * radius * scale).round() as i32;
+            // SetWindowRgn clips the native acrylic layer as well as the webview.
+            // Windows owns the region only after a successful call.
+            unsafe {
+                let region = if square {
+                    std::ptr::null_mut()
+                } else {
+                    let r = CreateRoundRectRgn(
+                        0,
+                        0,
+                        size.width as i32 + 1,
+                        size.height as i32 + 1,
+                        diameter,
+                        diameter,
+                    );
+                    if r.is_null() {
+                        return Err("Could not create window mask".into());
+                    }
+                    r
+                };
+                if SetWindowRgn(hwnd, region, 1) == 0 {
+                    if !region.is_null() {
+                        DeleteObject(region);
+                    }
+                    return Err("Could not apply window mask".into());
+                }
+            }
+        }
+    }
+    Ok(radius)
+}
+
 fn main() {
     let (tx, rx) = mpsc::channel::<Request>();
     std::thread::spawn(move || audio_thread(rx));
@@ -366,7 +411,13 @@ fn main() {
         .manage(Library::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_drag::init())
-        .invoke_handler(tauri::generate_handler![scan, waveform, reveal, audio])
+        .invoke_handler(tauri::generate_handler![
+            scan,
+            waveform,
+            reveal,
+            audio,
+            window_radius
+        ])
         .run(tauri::generate_context!())
         .expect("Asai failed to launch");
 }
