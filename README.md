@@ -75,9 +75,3 @@ Double-click the file ending in **-setup.exe** and follow the installer. Open **
 ## Development
 
 After installing dependencies with `npm ci`, run `npm run tauri dev` to launch Asai from source. In PowerShell, use `npm.cmd` in place of `npm`. Press **Ctrl + C** in the terminal to stop.
-
-## Publishing a release
-
-Use **Actions → Build installers → Run workflow** to test both builds without publishing. Download the results from the workflow run's **Artifacts** section.
-
-To distribute Asai, publish a GitHub release from a commit containing the workflow. Use a tag like `v1.2.3` to set the app version. Other tag formats use the version in `src-tauri/tauri.conf.json`. Both installers appear under **Assets** once both builds pass. This requires [release immutability](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) to be off so GitHub Actions can attach files after publication.
