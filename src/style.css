@@ -890,9 +890,6 @@ footer {
 footer .identity {
   width: 23%;
 }
-.toolbar .relative:nth-child(4) .filters {
-  right: 0;
-}
 @media (max-width: 1080px) {
   .toolbar {
     gap: 6px;
@@ -1154,9 +1151,6 @@ aside .search.small input::placeholder {
   box-shadow: 0 2px 8px var(--shadow);
 }
 
-.toolbar .relative:nth-child(5) .filters {
-  right: 0;
-}
 @media (max-width: 1160px) {
   .toolbar {
     gap: 5px;
@@ -1218,4 +1212,176 @@ aside .search.small input::placeholder {
 .app[data-theme="Mono"] .tag {
   color: var(--ink);
   background: var(--soft);
+}
+
+.popover.tempoPanel {
+  top: 40px;
+  right: 0;
+  width: 260px;
+  padding: 15px 16px 9px;
+}
+.tempoFields,
+.tempoLimits {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.tempoFields label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tempoFields input {
+  appearance: textfield;
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  width: 68px;
+  border-radius: 9px;
+  padding: 6px 4px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.tempoFields input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.tempoTrack {
+  position: relative;
+  margin: 12px 16px 0;
+  height: 30px;
+  touch-action: none;
+  cursor: pointer;
+}
+.tempoTrack::before,
+.tempoFill {
+  position: absolute;
+  top: 13px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.tempoTrack::before {
+  content: "";
+  left: -8px;
+  right: -8px;
+  background: var(--line);
+}
+.tempoTrack span {
+  position: absolute;
+  top: 7px;
+  margin-left: -8px;
+  width: 16px;
+  height: 16px;
+  background: var(--card);
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  box-shadow: 0 2px 5px var(--shadow);
+  cursor: ew-resize;
+}
+.tempoTrack span:focus-visible,
+.tempoFields input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tempoLimits button {
+  width: auto;
+  padding: 4px 8px;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.popover.keyPicker {
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 358px;
+  padding: 13px;
+  --key-face: color-mix(in srgb, var(--tint) 75%, var(--card));
+  --key-edge: color-mix(in srgb, var(--accent) 22%, var(--card));
+  --key-deep: color-mix(in srgb, var(--ink) 70%, var(--accent));
+  --key-selected: color-mix(in srgb, var(--accent) 70%, var(--ink));
+}
+[data-mode="Dark"] .keyPicker {
+  --key-face: color-mix(in srgb, var(--accent) 18%, var(--card));
+  --key-deep: color-mix(in srgb, var(--bg) 85%, black);
+}
+.scaleChoices {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 13px;
+}
+.scaleChoices button {
+  justify-content: center;
+  padding: 8px;
+  background: color-mix(in srgb, var(--key-face) 50%, var(--card));
+  box-shadow: inset 0 0 0 1px var(--key-edge);
+}
+.keyPicker .scaleChoices button:hover,
+.keyPicker .scaleChoices button[aria-checked="true"] {
+  background: var(--key-face);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.octave {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 6px;
+}
+.octave button {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  gap: 0;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--ink);
+  background: linear-gradient(
+    color-mix(in srgb, var(--key-face) 60%, var(--card)),
+    var(--key-face)
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--key-edge),
+    0 2px 0 var(--key-edge);
+  font-size: 14px;
+  font-weight: 780;
+  line-height: 1.1;
+}
+.octave .accidental {
+  background: linear-gradient(
+    color-mix(in srgb, var(--key-deep) 90%, var(--accent)),
+    var(--key-deep)
+  );
+  color: var(--card);
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    0 2px 0 var(--key-deep);
+  font-size: 13px;
+}
+[data-mode="Dark"] .octave .accidental {
+  color: var(--ink);
+}
+.octave .accidental span {
+  font-size: 11px;
+}
+.keyPicker .octave button:enabled:hover {
+  color: var(--ink);
+  background: var(--tint);
+}
+.keyPicker .octave button:enabled[aria-checked="true"] {
+  background: var(--key-selected);
+  color: var(--card);
+  box-shadow:
+    inset 0 2px 4px var(--shadow),
+    0 0 0 1px var(--accent);
+}
+.octave svg {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 10px;
+  height: 10px;
 }

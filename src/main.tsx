@@ -1,3 +1,4 @@
+import { TempoSlider } from "./TempoSlider";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import {
   Cursor,
@@ -65,7 +66,8 @@ import {
   keys,
   scales,
   keyLabel,
-  tempoRange,
+  type TempoRange,
+  tempoLimits,
   categories,
   drumTags,
   effectiveTags,
@@ -361,20 +363,14 @@ function App() {
   const [blur, setBlur] = saved("windowBlur", true);
   const [opacity, setOpacity] = saved("frameTint", 30);
   const [pitch, setPitch] = useState(0);
-  const [tempos, setTempos] = useState<string[]>([]);
+  const [tempo, setTempo] = useState<TempoRange>();
   const [notes, setNotes] = useState<string[]>([]);
   const [modes, setModes] = useState<string[]>([]);
   const [glass, setGlass] = saved("glass", true);
   const [newTag, writeTag] = useState("");
   const [volume, volumeSet] = saved("volume", 0.7);
   const [files, setFiles] = useState<Sample[]>([]);
-  const bpmChoices = useMemo(
-    () =>
-      [...new Set(files.flatMap((f) => (f.bpm ? [f.bpm] : [])))]
-        .sort((a, b) => a - b)
-        .map(String),
-    [files],
-  );
+  const limits = useMemo(() => tempoLimits(files), [files]);
   const [folders, filter] = useState<FolderRule[]>([]);
   const [query, search] = useState("");
   const [tags, setTags] = useState<string[]>([]);
@@ -503,7 +499,7 @@ function App() {
     setTags([]);
     setNotes([]);
     setModes([]);
-    setTempos([]);
+    setTempo(undefined);
     like(false);
     dismiss();
   }
@@ -513,7 +509,7 @@ function App() {
       .filter(
         (s) =>
           (!liked || favoriteSet.has(s.path)) &&
-          matches(s, query, folders, tags, notes, modes, tempos),
+          matches(s, query, folders, tags, notes, modes, tempo),
       );
     return reverse ? output.reverse() : output;
   }, [
@@ -526,13 +522,13 @@ function App() {
     tags,
     notes,
     modes,
-    tempos,
+    tempo,
     reverse,
   ]);
   useLayoutEffect(() => {
     if (list.current) list.current.scrollTop = 0;
     scroll(0);
-  }, [query, folders, tags, notes, modes, tempos, liked, reverse, roots]);
+  }, [query, folders, tags, notes, modes, tempo, liked, reverse, roots]);
   useLayoutEffect(() => {
     const el = list.current!;
     const obs = new ResizeObserver(() => resize(el.clientHeight));
@@ -636,6 +632,8 @@ function App() {
         (e.target instanceof HTMLInputElement && e.target.type !== "range") ||
         e.target instanceof HTMLSelectElement ||
         draft ||
+        pop === "Key" ||
+        pop === "BPM" ||
         pop === "settings"
       )
         return;
@@ -683,16 +681,10 @@ function App() {
     selected = tags,
     update = setTags,
   ) {
-    const isTempo = label === "BPM";
-    const chosen = isTempo
-      ? selected
-      : choices.filter((v) => selected.includes(v));
-    const range = isTempo ? tempoRange(needle) : undefined;
-    const rangeLabel = range?.join("–");
-    const visible = rangeLabel
-      ? [rangeLabel]
-      : choices.filter((t) => t.toLowerCase().includes(needle.toLowerCase()));
-
+    const chosen = choices.filter((v) => selected.includes(v));
+    const visible = choices.filter((t) =>
+      t.toLowerCase().includes(needle.toLowerCase()),
+    );
     return (
       <div className="relative">
         <button
@@ -713,19 +705,7 @@ function App() {
               <Search />
               <input
                 autoFocus
-                placeholder={
-                  isTempo ? "120 or 120–130" : "Find " + label.toLowerCase()
-                }
-                onKeyDown={(e) => {
-                  if (
-                    isTempo &&
-                    e.key === "Enter" &&
-                    (rangeLabel || choices.includes(needle.trim()))
-                  ) {
-                    update(toggle(selected, rangeLabel ?? needle.trim()));
-                    dismiss();
-                  }
-                }}
+                placeholder={"Find " + label.toLowerCase()}
                 value={needle}
                 onChange={(e) => find(e.target.value)}
               />
@@ -740,7 +720,6 @@ function App() {
               >
                 <CheckBox checked={selected.includes(t)} />
                 {t}
-                {isTempo ? " BPM" : ""}
               </button>
             ))}
           </div>
@@ -757,12 +736,17 @@ function App() {
     });
   }
   const criteria = [
-    ...tempos.map((t) => ({
-      key: "bpm:" + t,
-      label: t + " BPM",
-      detail: "Tempo",
-      remove: () => setTempos(toggle(tempos, t)),
-    })),
+    ...(tempo
+      ? [
+          {
+            key: "bpm",
+            label:
+              (tempo[0] === tempo[1] ? tempo[0] : tempo.join("–")) + " BPM",
+            detail: "Tempo",
+            remove: () => setTempo(undefined),
+          },
+        ]
+      : []),
     ...notes.map((n) => ({
       key: "key:" + n,
       label: n,
@@ -937,16 +921,91 @@ function App() {
         <div className="toolbar">
           {options("Type", types, <Repeat2 />)}
           {options("Tags", allTags, <Drum />)}
-          {options("Scale", scales, null, modes, setModes)}
-          {options("Key", keys, <Music2 />, notes, setNotes)}
-          {options("BPM", bpmChoices, null, tempos, setTempos)}
+          <div className="relative">
+            <button
+              className={
+                "pill " + (notes.length || modes.length ? "selected" : "")
+              }
+              aria-expanded={pop === "Key"}
+              onClick={() => popup(pop === "Key" ? "" : "Key")}
+            >
+              <Music2 />
+              Key
+              {notes.length + modes.length > 0 && (
+                <span>{notes.length + modes.length}</span>
+              )}
+              <ChevronDown />
+            </button>
+            {pop === "Key" && (
+              <div className="popover keyPicker">
+                <div className="scaleChoices" role="group" aria-label="Scale">
+                  {scales.map((mode) => (
+                    <button
+                      key={mode}
+                      role="checkbox"
+                      aria-checked={modes.includes(mode)}
+                      onClick={() => setModes(toggle(modes, mode))}
+                    >
+                      <CheckBox checked={modes.includes(mode)} />
+                      {mode}
+                    </button>
+                  ))}
+                </div>
+                <div className="octave" role="group" aria-label="Musical notes">
+                  {keys.map((note, index) => {
+                    const [natural, flat] = note.split(" / ");
+                    // Half-key columns put accidentals between the naturals, skipping E–F.
+                    const column = index + 1 + (index >= 5 ? 1 : 0);
+                    const checked = notes.includes(note);
+                    return (
+                      <button
+                        key={note}
+                        className={flat ? "accidental" : "natural"}
+                        role="checkbox"
+                        aria-checked={checked}
+                        aria-label={note}
+                        style={{
+                          gridColumn: column + " / span 2",
+                          gridRow: flat ? 1 : 2,
+                        }}
+                        onClick={() => setNotes(toggle(notes, note))}
+                      >
+                        {natural.replace("#", "♯")}
+                        {flat && <span>{flat.replace("b", "♭")}</span>}
+                        {checked && (
+                          <Check aria-hidden="true" strokeWidth={3} />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="relative">
+            <button
+              className={"pill " + (tempo ? "selected" : "")}
+              aria-expanded={pop === "BPM"}
+              onClick={() => popup(pop === "BPM" ? "" : "BPM")}
+            >
+              BPM
+              <ChevronDown />
+            </button>
+            {pop === "BPM" && (
+              <TempoSlider limits={limits} value={tempo} change={setTempo} />
+            )}
+          </div>
           {criteria.length > 0 && (
             <button className="clear" onClick={reset}>
               Clear
             </button>
           )}
           <span>
-            {busy ? "Scanning…" : results.length.toLocaleString() + " samples"}
+            {busy
+              ? "Scanning…"
+              : results.length === 1
+                ? "1 sample"
+                : results.length.toLocaleString() + " samples"}
           </span>
           <button title="Sort by name" onClick={() => sort(!reverse)}>
             {reverse ? <ArrowUpAZ /> : <ArrowDownAZ />}
@@ -1274,7 +1333,7 @@ function App() {
               setTags(filters.tags);
               setNotes(filters.notes);
               setModes(filters.modes);
-              setTempos(filters.tempos);
+              setTempo(filters.tempo);
             }}
           >
             <Search />

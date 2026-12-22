@@ -148,21 +148,38 @@ export function detectBpm(
   return folder;
 }
 
-export function tempoRange(text: string) {
-  const pair = text
-    .trim()
-    .match(/^(\d{2,3}(?:\.\d+)?)\s*[-–]\s*(\d{2,3}(?:\.\d+)?)$/);
-  if (!pair || +pair[1] > +pair[2]) return undefined;
-  return [+pair[1], +pair[2]];
+export type TempoRange = [number, number];
+const tolerance = 5;
+export function similarTempo(bpm?: number): TempoRange | undefined {
+  return bpm == null
+    ? undefined
+    : [Math.max(30, bpm - tolerance), Math.min(400, bpm + tolerance)];
 }
-export function tempoMatches(bpm: number | undefined, choices: string[]) {
-  if (!choices.length) return true;
-  if (!bpm) return false;
-  return choices.some((choice) => {
-    if (Number(choice) === bpm) return true;
-    const limits = tempoRange(choice);
-    return !!limits && bpm >= limits[0] && bpm <= limits[1];
-  });
+export function tempoMatches(bpm: number | undefined, range?: TempoRange) {
+  return !range || (bpm != null && bpm >= range[0] && bpm <= range[1]);
+}
+export function moveBound(
+  range: TempoRange,
+  end: 0 | 1,
+  next: number,
+  limits: TempoRange,
+): TempoRange {
+  const [lo, hi] = range;
+  return end === 0
+    ? [Math.max(limits[0], Math.min(next, hi)), hi]
+    : [lo, Math.min(limits[1], Math.max(next, lo))];
+}
+export function tempoLimits(files: Sample[]): TempoRange {
+  let min = 60,
+    max = 200;
+  for (const f of files) {
+    const range = similarTempo(f.bpm);
+    if (range) {
+      min = Math.min(min, range[0]);
+      max = Math.max(max, range[1]);
+    }
+  }
+  return [Math.floor(min / 10) * 10, Math.ceil(max / 10) * 10];
 }
 export function infer(
   path: string,
@@ -269,7 +286,7 @@ export function similarFilters(sample: Sample) {
     tags: [sample.type, ...sample.categories],
     notes: sample.root ? [sample.root] : [],
     modes: sample.scale ? [sample.scale] : [],
-    tempos: sample.bpm == null ? [] : [String(sample.bpm)],
+    tempo: similarTempo(sample.bpm),
   };
 }
 
@@ -280,10 +297,10 @@ export function matches(
   tags: string[],
   roots: string[] = [],
   modes: string[] = [],
-  tempos: string[] = [],
+  tempo?: TempoRange,
 ) {
   return (
-    tempoMatches(s.bpm, tempos) &&
+    tempoMatches(s.bpm, tempo) &&
     (!roots.length || roots.includes(s.root ?? "")) &&
     (!modes.length || modes.includes(s.scale ?? "")) &&
     s.name.toLowerCase().includes(query.toLowerCase()) &&

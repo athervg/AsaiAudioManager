@@ -12,7 +12,7 @@ import {
   effectiveTags,
 } from "../src/library.ts";
 
-test("similar search includes custom tags, key, scale and exact tempo", () => {
+test("similar search includes custom tags, key, scale and nearby tempos", () => {
   const sample = {
     name: "synth_125.5bpm_Ebmin.wav",
     type: "Loop",
@@ -25,12 +25,14 @@ test("similar search includes custom tags, key, scale and exact tempo", () => {
     tags: ["Loop", "Synth", "Airy"],
     notes: ["D# / Eb"],
     modes: ["Minor"],
-    tempos: ["125.5"],
+    tempo: [120.5, 130.5],
   });
-  const { tags, notes, modes, tempos } = filters;
-  const match = (s) => matches(s, "", [], tags, notes, modes, tempos);
+  const { tags, notes, modes, tempo } = filters;
+  const match = (s) => matches(s, "", [], tags, notes, modes, tempo);
   assert.ok(match(sample));
-  assert.ok(!match({ ...sample, bpm: 125 }));
+  for (const bpm of [120.5, 125, 130.5]) assert.ok(match({ ...sample, bpm }));
+  for (const bpm of [120, 131, undefined])
+    assert.ok(!match({ ...sample, bpm }));
   assert.ok(!match({ ...sample, root: "D" }));
   assert.ok(!match({ ...sample, scale: "Major" }));
 });
@@ -41,7 +43,7 @@ test("similar search leaves missing metadata unrestricted", () => {
     tags: ["One-shot", "Kick"],
     notes: [],
     modes: [],
-    tempos: [],
+    tempo: undefined,
   });
   const noteOnly = similarFilters({ ...hit, ...parseKey("Kick_F.wav") });
   assert.deepEqual(noteOnly.notes, ["F"]);
@@ -219,7 +221,13 @@ test("folder shortcut selects direct siblings only and clears normally", () => {
   assert.equal(folderState("/Packs/A/Nested", all), true);
 });
 
-import { detectBpm, tempoMatches, tempoRange } from "../src/library.ts";
+import {
+  detectBpm,
+  tempoMatches,
+  moveBound,
+  tempoLimits,
+  similarTempo,
+} from "../src/library.ts";
 test("tempo labels take priority and support prefix, suffix, folders and decimals", () => {
   assert.equal(detectBpm("128 BPM/loop_90bpm.wav"), 90);
   assert.equal(detectBpm("Bpm97_A_NeverEnough_Keys.wav"), 97);
@@ -248,11 +256,11 @@ test("distinguish tempo from IDs and Origin Sound prefixes", () => {
   }
 });
 test("inclusive BPM ranges, exact selections and existing filters intersect", () => {
-  assert.deepEqual(tempoRange("120 - 130"), [120, 130]);
-  assert.equal(tempoRange("150-90"), undefined);
-  assert.ok(tempoMatches(128, ["128", "150"]));
-  assert.ok(tempoMatches(125.5, ["120–130"]));
-  assert.ok(!tempoMatches(undefined, ["120–130"]));
+  assert.ok(tempoMatches(128, [128, 128]));
+  assert.ok(!tempoMatches(129, [128, 128]));
+  assert.ok(tempoMatches(125.5, [120, 130]));
+  assert.ok(!tempoMatches(undefined, [120, 130]));
+  assert.ok(tempoMatches(undefined, undefined));
   const sample = {
     name: "loop_120_Cm.wav",
     type: "Loop",
@@ -261,6 +269,18 @@ test("inclusive BPM ranges, exact selections and existing filters intersect", ()
     scale: "Minor",
     bpm: 120,
   };
-  assert.ok(matches(sample, "", [], ["Loop"], ["C"], ["Minor"], ["110–120"]));
-  assert.ok(!matches(sample, "", [], ["Loop"], ["C"], ["Minor"], ["121–130"]));
+  assert.ok(matches(sample, "", [], ["Loop"], ["C"], ["Minor"], [110, 120]));
+  assert.ok(!matches(sample, "", [], ["Loop"], ["C"], ["Minor"], [121, 130]));
+});
+
+test("tempo handles can meet but cannot cross or leave the track", () => {
+  const limits = tempoLimits([{ bpm: 52 }, { bpm: 235 }, {}]);
+  assert.deepEqual(limits, [40, 240]);
+  assert.deepEqual(moveBound([120, 130], 0, 140, limits), [130, 130]);
+  assert.deepEqual(moveBound([120, 130], 1, 110, limits), [120, 120]);
+  assert.deepEqual(moveBound([120, 130], 0, 10, limits), [40, 130]);
+  assert.deepEqual(moveBound([120, 130], 1, 250, limits), [120, 240]);
+  assert.deepEqual(similarTempo(128), [123, 133]);
+  assert.deepEqual(similarTempo(30), [30, 35]);
+  assert.deepEqual(similarTempo(400), [395, 400]);
 });
