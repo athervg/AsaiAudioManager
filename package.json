@@ -1,0 +1,26 @@
+{
+  "dependencies": {
+    "@crabnebula/tauri-plugin-drag": "^2.1.0",
+    "@fontsource-variable/nunito-sans": "^5.3.1",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.1",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "lucide-react": "^1.95.0",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^6.4.6"
+  },
+  "name": "asai",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "vite --port 1420 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "tauri": "tauri",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "build:mac": "tauri build --bundles app && codesign --force --sign - src-tauri/target/release/bundle/macos/Asai.app && codesign --verify --deep --strict src-tauri/target/release/bundle/macos/Asai.app"
+  }
+}
