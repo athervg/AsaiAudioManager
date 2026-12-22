@@ -1,3 +1,4 @@
+import { themes, categoryTone } from "./palette";
 import { TempoSlider } from "./TempoSlider";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import {
@@ -98,20 +99,6 @@ const toggle = (arr: string[], x: string) =>
 const time = (v: number) =>
   Math.floor(v / 60) + ":" + String(Math.floor(v % 60)).padStart(2, "0");
 const basename = (p: string) => parts(p).pop() || p;
-const colors = ["#9076dc", "#47aca8", "#d67fa3", "#699ade", "#d89360"];
-const tint = (s: Sample) =>
-  colors[Math.max(0, categories.indexOf(s.categories[0])) % colors.length];
-const themes = [
-  "Iris",
-  "Mint",
-  "Peach",
-  "Midnight",
-  "Voltage",
-  "Ember",
-  "Lagoon",
-  "Laser",
-  "Mono",
-];
 function CheckBox({ checked }: { checked: boolean | "mixed" }) {
   return (
     <span className={"box " + (checked ? "on" : "")}>
@@ -238,11 +225,13 @@ function Folders({
 }
 function Waveform({
   s,
+  tone,
   active,
   seek,
   report,
 }: {
   s: Sample;
+  tone: string;
   active: boolean;
   seek: (seconds: number) => void;
   report: (n: number) => void;
@@ -263,7 +252,7 @@ function Waveform({
       const n = Math.max(1, Math.floor(el!.clientWidth / 3));
       el!.width = n * 6;
       el!.height = 80;
-      ctx.fillStyle = tint(s);
+      ctx.fillStyle = tone;
       for (let i = 0; i < n; i++) {
         const start = Math.floor((i * peaks.length) / n);
         const h = Math.max(
@@ -288,7 +277,7 @@ function Waveform({
     obs.observe(el);
     draw();
     return () => obs.disconnect();
-  }, [wave, s.categories[0]]);
+  }, [wave, tone]);
   const [preview, setPreview] = useState<number>();
   if (wave === null) return <small>Unavailable</small>;
   const duration = wave?.[1] || s.seconds;
@@ -359,6 +348,11 @@ function App() {
   const [mode, setMode] = saved(
     "mode",
     theme === "Midnight" ? "Dark" : "Light",
+  );
+  const tones = useMemo(
+    () =>
+      new Map(allTags.map((name) => [name, categoryTone(theme, mode, name)])),
+    [theme, mode, allTags],
   );
   const [blur, setBlur] = saved("windowBlur", true);
   const [opacity, setOpacity] = saved("frameTint", 30);
@@ -1053,7 +1047,7 @@ function App() {
                           (48 +
                             32 * Math.sin(i * 0.5) +
                             21 * Math.cos(i * 1.77)),
-                      background: colors[Math.floor(i / 10)],
+                      background: tones.get(categories[Math.floor(i / 10)]),
                     }}
                   />
                 ))}
@@ -1085,7 +1079,8 @@ function App() {
             {results
               .slice(start, start + Math.ceil(height / rowHeight) + 6)
               .map((s) => {
-                const active = current?.path === s.path,
+                const tone = tones.get(s.categories[0]) ?? "currentColor",
+                  active = current?.path === s.path,
                   heart = favoriteSet.has(s.path),
                   length = durations.get(s.path + s.stamp) || s.seconds;
                 return (
@@ -1128,6 +1123,7 @@ function App() {
                       </div>
                     </div>
                     <Waveform
+                      tone={tone}
                       s={s}
                       active={active}
                       seek={(v) =>
@@ -1149,7 +1145,7 @@ function App() {
                     >
                       <span
                         className="tag"
-                        style={{ "--tone": tint(s) } as React.CSSProperties}
+                        style={{ "--tone": tone } as React.CSSProperties}
                       >
                         {s.categories[0]}
                       </span>
